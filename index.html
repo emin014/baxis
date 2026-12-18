@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0f0f0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Baxış">
+<title>Baxış</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0f0f0f;color:#f1f1f1;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:#0f0f0f;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #222}
+.logo{display:flex;align-items:center;gap:6px;font-weight:600;font-size:19px;cursor:pointer;flex:none}
+.logo b{width:30px;height:21px;border-radius:6px;background:#D85A30;display:grid;place-items:center;font-size:11px}
+form{flex:1;display:flex;min-width:0}
+#q{flex:1;min-width:0;background:#121212;border:1px solid #303030;border-right:none;color:#fff;border-radius:20px 0 0 20px;padding:9px 14px;font-size:15px;outline:none}
+#qb{background:#222;border:1px solid #303030;color:#fff;border-radius:0 20px 20px 0;padding:0 16px;font-size:16px;cursor:pointer}
+.btn{background:#272727;color:#fff;border:none;border-radius:20px;padding:9px 14px;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none}
+.btn.on{background:#f1f1f1;color:#0f0f0f}
+.btn.red{background:#D85A30}
+main{padding:12px;max-width:1200px;margin:0 auto}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px 14px}
+.card{cursor:pointer;min-width:0}
+.th{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#272727}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.8);font-size:12px;padding:1px 5px;border-radius:4px}
+.t{font-size:15px;font-weight:500;margin:8px 0 3px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.m{font-size:13px;color:#aaa}
+h3{font-size:16px;font-weight:500;margin:22px 0 10px}
+.msg{text-align:center;color:#aaa;padding:40px 16px;font-size:15px}
+.warn{background:#4A1B0C;color:#F5C4B3;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px;line-height:1.5}
+.frame{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.desc{background:#272727;border-radius:12px;padding:10px 12px;font-size:14px;white-space:pre-wrap;word-break:break-word;max-height:5.2em;overflow:hidden;cursor:pointer;line-height:1.5}
+.desc.open{max-height:none}
+.panel{max-width:540px;margin:24px auto;background:#1a1a1a;border-radius:16px;padding:20px}
+.panel h2{font-size:19px;font-weight:500;margin-bottom:8px}
+.panel label{font-size:14px;color:#ccc}
+.panel input,.panel select{width:100%;background:#121212;border:1px solid #303030;color:#fff;border-radius:10px;padding:10px;font-size:15px;margin:6px 0 12px}
+.panel ol{padding-left:20px;font-size:14px;color:#ccc;line-height:1.7;margin:8px 0 16px}
+.err{color:#F09595;font-size:13px;min-height:18px;margin-bottom:8px}
+.more{display:block;margin:24px auto}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" id="logo"><b>&#9654;</b>Baxış</div>
+  <form id="sf"><input id="q" type="search" placeholder="Axtar" enterkeyhint="search"><button id="qb" aria-label="Axtar">&#9906;</button></form>
+  <button class="btn" id="gear" aria-label="Ayarlar">&#9881;</button>
+</header>
+<main>
+  <div class="warn hide" id="fileWarn">Bu səhifə kompüterdən fayl kimi açılıb. Bu halda YouTube videoları oynamır (Error 153). Tətbiqi GitHub Pages linki ilə açın.</div>
+
+  <section id="setup" class="panel hide">
+    <h2>Ayarlar</h2>
+    <p class="m">Videoları göstərmək üçün pulsuz YouTube API açarı lazımdır.</p>
+    <ol>
+      <li>console.cloud.google.com saytında layihə yaradın.</li>
+      <li>"YouTube Data API v3"-ü tapıb aktivləşdirin.</li>
+      <li>Credentials → Create credentials → API key.</li>
+      <li>Açarı aşağıya yapışdırın.</li>
+    </ol>
+    <label for="key">API açarı</label>
+    <input id="key" type="text" placeholder="AIza..." autocomplete="off">
+    <label for="reg">Ölkə (tövsiyələr üçün)</label>
+    <select id="reg">
+      <option value="AZ">Azərbaycan</option><option value="TR">Türkiyə</option>
+      <option value="RU">Rusiya</option><option value="US">ABŞ</option><option value="GB">Böyük Britaniya</option>
+    </select>
+    <div class="err" id="kerr"></div>
+    <button class="btn red" id="save">Yadda saxla</button>
+  </section>
+
+  <section id="home">
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="grid"></div>
+    <div class="msg hide" id="msg"></div>
+    <button class="btn more hide" id="more">Daha çox göstər</button>
+  </section>
+
+  <section id="watch" class="hide">
+    <div class="frame" id="frame"></div>
+    <div class="t" id="wt" style="font-size:18px;-webkit-line-clamp:unset;margin-top:12px"></div>
+    <div class="m" id="wc" style="font-size:14px;color:#fff;margin-top:4px"></div>
+    <div class="m" id="wm"></div>
+    <div class="row">
+      <button class="btn" id="later"></button>
+      <a class="btn" id="ytl" target="_blank" rel="noopener">YouTube-da aç</a>
+      <button class="btn" id="back">&larr; Geri</button>
+    </div>
+    <div class="desc" id="desc"></div>
+    <h3>Növbəti</h3>
+    <div class="grid" id="next"></div>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const API='https://www.googleapis.com/youtube/v3/';
+const ls={get(k,d){try{const v=localStorage.getItem('bx_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+          set(k,v){try{localStorage.setItem('bx_'+k,JSON.stringify(v))}catch(e){}}};
+let KEY=ls.get('key',''),REG=ls.get('reg','AZ');
+let mode={type:'pop',cat:null},items=[],token='',cur=null,busy=false;
+
+const CHIPS=[{n:'Tövsiyə olunan',type:'pop',cat:null},{n:'Musiqi',type:'pop',cat:'10'},{n:'Oyunlar',type:'pop',cat:'20'},
+  {n:'İdman',type:'pop',cat:'17'},{n:'Əyləncə',type:'pop',cat:'24'},{n:'Xəbərlər',type:'pop',cat:'25'},
+  {n:'Təhsil',type:'pop',cat:'27'},{n:'Tarixçə',type:'hist'},{n:'Sonra izlə',type:'later'}];
+
+if(location.protocol==='file:')$('fileWarn').classList.remove('hide');
+
+async function yt(path,p){p.key=KEY;const r=await fetch(API+path+'?'+new URLSearchParams(p));
+  const j=await r.json();if(j.error)throw new Error(j.error.message||'Naməlum xəta');return j}
+
+const pdur=s=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s||'');return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
+const ft=s=>{if(!s)return 'Canlı';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');
+  return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+const fv=n=>{n=+n||0;return n>=1e9?(n/1e9).toFixed(1)+' mlrd':n>=1e6?(n/1e6).toFixed(1)+' mln':n>=1e3?Math.round(n/1e3)+' min':String(n)};
+const fd=iso=>{const d=Math.floor((Date.now()-new Date(iso))/864e5);
+  return d<1?'bu gün':d<7?d+' gün əvvəl':d<30?Math.floor(d/7)+' həftə əvvəl':d<365?Math.floor(d/30)+' ay əvvəl':Math.floor(d/365)+' il əvvəl'};
+
+function norm(v){const s=v.snippet||{},th=s.thumbnails||{};
+  return{id:v.id,t:s.title||'',c:s.channelTitle||'',img:(th.medium||th.high||th.default||{}).url||'',
+    pub:s.publishedAt,views:(v.statistics||{}).viewCount,dur:pdur((v.contentDetails||{}).duration),
+    d:(s.description||'').slice(0,1500)}}
+
+function card(v){const e=document.createElement('div');e.className='card';
+  e.innerHTML='<div class="th"><img loading="lazy" alt=""><span class="dur"></span></div><div class="t"></div><div class="m"></div><div class="m"></div>';
+  const img=e.querySelector('img');if(v.img)img.src=v.img;
+  e.querySelector('.dur').textContent=ft(v.dur);e.querySelector('.t').textContent=v.t;
+  const m=e.querySelectorAll('.m');m[0].textContent=v.c;m[1].textContent=fv(v.views)+' baxış · '+fd(v.pub);
+  e.onclick=()=>watch(v);return e}
+
+function msg(t){$('msg').textContent=t;$('msg').classList.toggle('hide',!t)}
+
+function chips(){const h=$('chips');h.innerHTML='';CHIPS.forEach(c=>{const b=document.createElement('button');
+  const on=mode.type===c.type&&(c.type!=='pop'||mode.cat===c.cat);b.className='btn'+(on?' on':'');b.textContent=c.n;
+  b.onclick=()=>{mode={type:c.type,cat:c.cat||null};$('q').value='';chips();load(true)};h.appendChild(b)})}
+
+async function load(reset){if(busy)return;
+  if(reset){items=[];token='';$('grid').innerHTML=''}
+  msg('');$('more').classList.add('hide');
+  if(mode.type==='hist'||mode.type==='later'){const l=ls.get(mode.type,[]);items=l;l.forEach(v=>$('grid').appendChild(card(v)));
+    if(!l.length)msg(mode.type==='hist'?'Hələ heç nə izləməmisiniz.':'"Sonra izlə" siyahısı boşdur.');return}
+  if(!KEY){openSetup();return}
+  busy=true;if(!items.length)msg('Yüklənir…');
+  try{let raw;
+    if(mode.type==='pop'){const p={part:'snippet,contentDetails,statistics,status',chart:'mostPopular',regionCode:REG,maxResults:24};
+      if(mode.cat)p.videoCategoryId=mode.cat;if(token)p.pageToken=token;
+      const j=await yt('videos',p);token=j.nextPageToken||'';raw=j.items||[]}
+    else{const p={part:'snippet',type:'video',q:mode.q,maxResults:24,videoEmbeddable:'true',regionCode:REG};
+      if(token)p.pageToken=token;const s=await yt('search',p);token=s.nextPageToken||'';
+      const ids=(s.items||[]).map(i=>i.id&&i.id.videoId).filter(Boolean);
+      raw=ids.length?((await yt('videos',{part:'snippet,contentDetails,statistics,status',id:ids.join(',')})).items||[]):[]}
+    const vs=raw.filter(v=>!v.status||v.status.embeddable!==false).map(norm);
+    items=items.concat(vs);vs.forEach(v=>$('grid').appendChild(card(v)));
+    msg(items.length?'':(mode.type==='search'?'Heç nə tapılmadı. Başqa söz yoxlayın.':'Bu bölmədə bu ölkə üçün video yoxdur. Ayarlardan başqa ölkə seçin.'));
+    if(token)$('more').classList.remove('hide');
+  }catch(e){msg('Videolar yüklənmədi: '+e.message+(/key/i.test(e.message)?' API açarını yoxlayın (⚙).':''))}
+  busy=false}
+
+function pushList(k,v,max){let l=ls.get(k,[]).filter(x=>x.id!==v.id);l.unshift(v);ls.set(k,l.slice(0,max))}
+
+function watch(v){cur=v;pushList('hist',v,50);
+  $('home').classList.add('hide');$('setup').classList.add('hide');$('watch').classList.remove('hide');
+  const f=document.createElement('iframe');
+  f.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.id)+'?autoplay=1&rel=0&playsinline=1';
+  f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;
+  f.referrerPolicy='strict-origin-when-cross-origin';$('frame').innerHTML='';$('frame').appendChild(f);
+  $('wt').textContent=v.t;$('wc').textContent=v.c;$('wm').textContent=fv(v.views)+' baxış · '+fd(v.pub);
+  $('desc').textContent=v.d||'Təsvir yoxdur.';$('desc').classList.remove('open');
+  $('ytl').href='https://www.youtube.com/watch?v='+encodeURIComponent(v.id);updLater();
+  const n=$('next');n.innerHTML='';items.filter(x=>x.id!==v.id).slice(0,12).forEach(x=>n.appendChild(card(x)));
+  scrollTo(0,0);if(history.state)history.replaceState({w:1},'');else history.pushState({w:1},'')}
+
+function updLater(){const on=ls.get('later',[]).some(x=>x.id===cur.id);$('later').textContent=on?'✓ Siyahıdadır':'+ Sonra izlə';$('later').classList.toggle('on',on)}
+$('later').onclick=()=>{const l=ls.get('later',[]);if(l.some(x=>x.id===cur.id))ls.set('later',l.filter(x=>x.id!==cur.id));else pushList('later',cur,200);updLater()};
+$('desc').onclick=()=>$('desc').classList.toggle('open');
+
+function showHome(){$('frame').innerHTML='';cur=null;$('watch').classList.add('hide');$('setup').classList.add('hide');$('home').classList.remove('hide')}
+$('back').onclick=()=>history.back();
+window.onpopstate=()=>{if(cur){showHome();if(mode.type==='hist'||mode.type==='later')load(true)}};
+
+$('sf').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('q').blur();
+  if(cur){showHome();history.replaceState(null,'')}mode={type:'search',q};chips();load(true)};
+$('logo').onclick=()=>{if(cur){showHome();history.replaceState(null,'')}mode={type:'pop',cat:null};$('q').value='';chips();load(true)};
+$('more').onclick=()=>load(false);
+
+function openSetup(){$('key').value=KEY;$('reg').value=REG;$('kerr').textContent='';
+  $('home').classList.add('hide');$('watch').classList.add('hide');$('frame').innerHTML='';$('setup').classList.remove('hide')}
+$('gear').onclick=openSetup;
+$('key').oninput=()=>$('kerr').textContent='';
+$('save').onclick=()=>{const k=$('key').value.trim();if(!k){$('kerr').textContent='API açarını daxil edin.';return}
+  KEY=k;REG=$('reg').value;ls.set('key',KEY);ls.set('reg',REG);
+  $('setup').classList.add('hide');$('home').classList.remove('hide');cur=null;mode={type:'pop',cat:null};chips();load(true)};
+
+chips();load(true);
+</script>
+</body>
+</html>
