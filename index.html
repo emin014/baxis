@@ -22,8 +22,11 @@ form{flex:1;display:flex;min-width:0}
 .btn.on{background:#f1f1f1;color:#0f0f0f}
 .btn.red{background:#D85A30}
 main{padding:12px;max-width:1200px;margin:0 auto}
+.tabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid #222;overflow-x:auto;scrollbar-width:none}
+.tab{background:none;border:none;color:#aaa;font-size:15px;padding:10px 12px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.tab.on{color:#fff;border-bottom-color:#D85A30}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
+.chips::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px 14px}
 .card{cursor:pointer;min-width:0}
 .th{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#272727}
@@ -35,7 +38,7 @@ h3{font-size:16px;font-weight:500;margin:22px 0 10px}
 .msg{text-align:center;color:#aaa;padding:40px 16px;font-size:15px}
 .warn{background:#4A1B0C;color:#F5C4B3;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px;line-height:1.5}
 .frame{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
-.frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.frame iframe,.frame video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
 .desc{background:#272727;border-radius:12px;padding:10px 12px;font-size:14px;white-space:pre-wrap;word-break:break-word;max-height:5.2em;overflow:hidden;cursor:pointer;line-height:1.5}
 .desc.open{max-height:none}
@@ -60,7 +63,7 @@ h3{font-size:16px;font-weight:500;margin:22px 0 10px}
 
   <section id="setup" class="panel hide">
     <h2>Ayarlar</h2>
-    <p class="m">Videoları göstərmək üçün pulsuz YouTube API açarı lazımdır.</p>
+    <p class="m">YouTube bölməsi üçün pulsuz YouTube API açarı lazımdır. Kinolar və Mənim videolarım bölmələri açarsız işləyir.</p>
     <ol>
       <li>console.cloud.google.com saytında layihə yaradın.</li>
       <li>"YouTube Data API v3"-ü tapıb aktivləşdirin.</li>
@@ -79,7 +82,14 @@ h3{font-size:16px;font-weight:500;margin:22px 0 10px}
   </section>
 
   <section id="home">
+    <div class="tabs" id="tabs">
+      <button class="tab" data-sec="yt">YouTube</button>
+      <button class="tab" data-sec="ia">Kinolar</button>
+      <button class="tab" data-sec="my">Mənim videolarım</button>
+    </div>
     <div class="chips" id="chips"></div>
+    <p class="m hide" id="iaNote" style="margin-bottom:12px">Internet Archive-dən pulsuz və qanuni klassik filmlər. Əksəriyyəti köhnə filmlərdir və ingilis dilindədir.</p>
+    <p class="m" id="prog" style="margin-bottom:8px"></p>
     <div class="grid" id="grid"></div>
     <div class="msg hide" id="msg"></div>
     <button class="btn more hide" id="more">Daha çox göstər</button>
@@ -92,115 +102,177 @@ h3{font-size:16px;font-weight:500;margin:22px 0 10px}
     <div class="m" id="wm"></div>
     <div class="row">
       <button class="btn" id="later"></button>
-      <a class="btn" id="ytl" target="_blank" rel="noopener">YouTube-da aç</a>
+      <a class="btn" id="ext" target="_blank" rel="noopener"></a>
+      <button class="btn" id="ren">&#9998; Adını dəyiş</button>
+      <button class="btn" id="del">&#10005; Sil</button>
       <button class="btn" id="back">&larr; Geri</button>
     </div>
     <div class="desc" id="desc"></div>
     <h3>Növbəti</h3>
     <div class="grid" id="next"></div>
   </section>
+  <input id="file" type="file" accept="video/*" multiple hidden>
 </main>
 
 <script>
 const $=id=>document.getElementById(id);
-const API='https://www.googleapis.com/youtube/v3/';
 const ls={get(k,d){try{const v=localStorage.getItem('bx_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
           set(k,v){try{localStorage.setItem('bx_'+k,JSON.stringify(v))}catch(e){}}};
-let KEY=ls.get('key',''),REG=ls.get('reg','AZ');
-let mode={type:'pop',cat:null},items=[],token='',cur=null,busy=false;
-
-const CHIPS=[{n:'Tövsiyə olunan',type:'pop',cat:null},{n:'Musiqi',type:'pop',cat:'10'},{n:'Oyunlar',type:'pop',cat:'20'},
-  {n:'İdman',type:'pop',cat:'17'},{n:'Əyləncə',type:'pop',cat:'24'},{n:'Xəbərlər',type:'pop',cat:'25'},
-  {n:'Təhsil',type:'pop',cat:'27'},{n:'Tarixçə',type:'hist'},{n:'Sonra izlə',type:'later'}];
+let KEY=ls.get('key',''),REG=ls.get('reg','AZ'),sec=ls.get('sec','yt');
+const CH={
+  yt:[{n:'Tövsiyə olunan',k:'pop',v:null},{n:'Musiqi',k:'pop',v:'10'},{n:'Oyunlar',k:'pop',v:'20'},{n:'İdman',k:'pop',v:'17'},
+      {n:'Əyləncə',k:'pop',v:'24'},{n:'Xəbərlər',k:'pop',v:'25'},{n:'Təhsil',k:'pop',v:'27'},{n:'Tarixçə',k:'hist'},{n:'Sonra izlə',k:'later'}],
+  ia:[{n:'Ən çox baxılan',k:'col',v:'ALL'},{n:'Bədii filmlər',k:'col',v:'feature_films'},{n:'Cizgi filmləri',k:'col',v:'classic_cartoons'},
+      {n:'Fantastika və qorxu',k:'col',v:'SciFi_Horror'},{n:'Film noir',k:'col',v:'Film_Noir'},{n:'Komediya',k:'col',v:'Comedy_Films'},
+      {n:'Tarixçə',k:'hist'},{n:'Sonra izlə',k:'later'}],
+  my:[{n:'Ən yeni',k:'new'},{n:'A–Z',k:'az'},{n:'+ Video əlavə et',k:'add'}]};
+const IA_COLS='feature_films OR classic_cartoons OR SciFi_Horror OR Film_Noir OR Comedy_Films';
+const defMode=()=>sec==='my'?{k:'new'}:sec==='ia'?{k:'col',v:'ALL'}:{k:'pop',v:null};
+let mode=defMode(),items=[],tok='',page=1,cur=null,busy=false,db=null,mine=[];const urls={};
 
 if(location.protocol==='file:')$('fileWarn').classList.remove('hide');
 
-async function yt(path,p){p.key=KEY;const r=await fetch(API+path+'?'+new URLSearchParams(p));
-  const j=await r.json();if(j.error)throw new Error(j.error.message||'Naməlum xəta');return j}
-
 const pdur=s=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s||'');return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
-const ft=s=>{if(!s)return 'Canlı';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');
+const ft=s=>{s=Math.floor(s||0);if(!s)return '';const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');
   return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
 const fv=n=>{n=+n||0;return n>=1e9?(n/1e9).toFixed(1)+' mlrd':n>=1e6?(n/1e6).toFixed(1)+' mln':n>=1e3?Math.round(n/1e3)+' min':String(n)};
-const fd=iso=>{const d=Math.floor((Date.now()-new Date(iso))/864e5);
+const fd=t=>{const d=Math.floor((Date.now()-new Date(t))/864e5);
   return d<1?'bu gün':d<7?d+' gün əvvəl':d<30?Math.floor(d/7)+' həftə əvvəl':d<365?Math.floor(d/30)+' ay əvvəl':Math.floor(d/365)+' il əvvəl'};
+const fs=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':Math.max(1,Math.round(b/1e6))+' MB';
+const one=a=>Array.isArray(a)?a[0]:a;
+const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+const rt=s=>{s=String(s||'');if(/^\d+:\d{2}(:\d{2})?$/.test(s))return s;const m=/(\d+)\s*min/i.exec(s);return m?m[1]+' dəq':'Film'};
 
-function norm(v){const s=v.snippet||{},th=s.thumbnails||{};
-  return{id:v.id,t:s.title||'',c:s.channelTitle||'',img:(th.medium||th.high||th.default||{}).url||'',
-    pub:s.publishedAt,views:(v.statistics||{}).viewCount,dur:pdur((v.contentDetails||{}).duration),
+function ytNorm(v){const s=v.snippet||{},th=s.thumbnails||{};
+  return{src:'yt',id:v.id,t:s.title||'',c:s.channelTitle||'',img:(th.medium||th.high||th.default||{}).url||'',
+    dur:ft(pdur((v.contentDetails||{}).duration))||'Canlı',meta:fv((v.statistics||{}).viewCount)+' baxış · '+fd(s.publishedAt),
     d:(s.description||'').slice(0,1500)}}
+function iaNorm(x){const id=x.identifier;
+  return{src:'ia',id,t:clean(one(x.title))||id,c:x.year?String(one(x.year)):'Internet Archive',
+    img:'https://archive.org/services/img/'+encodeURIComponent(id),dur:rt(one(x.runtime)),
+    meta:fv(x.downloads)+' baxış',d:clean(one(x.description)).slice(0,1500)}}
+const myNorm=r=>({src:'my',id:r.id,t:r.name,c:fs(r.size),img:r.thumb,dur:ft(r.dur)||'Video',meta:r.views+' baxış · '+fd(r.added),d:''});
 
 function card(v){const e=document.createElement('div');e.className='card';
   e.innerHTML='<div class="th"><img loading="lazy" alt=""><span class="dur"></span></div><div class="t"></div><div class="m"></div><div class="m"></div>';
-  const img=e.querySelector('img');if(v.img)img.src=v.img;
-  e.querySelector('.dur').textContent=ft(v.dur);e.querySelector('.t').textContent=v.t;
-  const m=e.querySelectorAll('.m');m[0].textContent=v.c;m[1].textContent=fv(v.views)+' baxış · '+fd(v.pub);
+  const img=e.querySelector('img');if(v.img)img.src=v.img;else img.remove();if(img)img.onerror=()=>img.remove();
+  e.querySelector('.dur').textContent=v.dur;e.querySelector('.t').textContent=v.t;
+  const m=e.querySelectorAll('.m');m[0].textContent=v.c;m[1].textContent=v.meta;
   e.onclick=()=>watch(v);return e}
-
+function show(l){items=items.concat(l);l.forEach(v=>$('grid').appendChild(card(v)))}
 function msg(t){$('msg').textContent=t;$('msg').classList.toggle('hide',!t)}
 
-function chips(){const h=$('chips');h.innerHTML='';CHIPS.forEach(c=>{const b=document.createElement('button');
-  const on=mode.type===c.type&&(c.type!=='pop'||mode.cat===c.cat);b.className='btn'+(on?' on':'');b.textContent=c.n;
-  b.onclick=()=>{mode={type:c.type,cat:c.cat||null};$('q').value='';chips();load(true)};h.appendChild(b)})}
+function tabs(){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.sec===sec))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{sec=b.dataset.sec;ls.set('sec',sec);mode=defMode();
+  $('q').value='';$('q').placeholder=sec==='yt'?'YouTube-da axtar':sec==='ia'?'Film axtar':'Videolarında axtar';tabs();chips();load(true)});
+function chips(){const h=$('chips');h.innerHTML='';CH[sec].forEach(c=>{const b=document.createElement('button');
+  const on=c.k===mode.k&&(c.v===undefined||c.v===mode.v);b.className='btn'+(on?' on':'')+(c.k==='add'?' red':'');b.textContent=c.n;
+  b.onclick=()=>{if(c.k==='add'){$('file').click();return}mode={k:c.k,v:c.v};$('q').value='';chips();load(true)};h.appendChild(b)})}
+
+async function yt(path,p){p.key=KEY;const r=await fetch('https://www.googleapis.com/youtube/v3/'+path+'?'+new URLSearchParams(p));
+  const j=await r.json();if(j.error)throw new Error(j.error.message||'Naməlum xəta');return j}
 
 async function load(reset){if(busy)return;
-  if(reset){items=[];token='';$('grid').innerHTML=''}
-  msg('');$('more').classList.add('hide');
-  if(mode.type==='hist'||mode.type==='later'){const l=ls.get(mode.type,[]);items=l;l.forEach(v=>$('grid').appendChild(card(v)));
-    if(!l.length)msg(mode.type==='hist'?'Hələ heç nə izləməmisiniz.':'"Sonra izlə" siyahısı boşdur.');return}
-  if(!KEY){openSetup();return}
+  if(reset){items=[];tok='';page=1;$('grid').innerHTML=''}
+  msg('');$('more').classList.add('hide');$('iaNote').classList.toggle('hide',sec!=='ia');
+  if(mode.k==='hist'||mode.k==='later'){const l=ls.get(mode.k+'_'+sec,[]);show(l);
+    if(!l.length)msg(mode.k==='hist'?'Hələ heç nə izləməmisiniz.':'"Sonra izlə" siyahısı boşdur.');return}
+  if(sec==='my'){const q=(mode.q||'').toLowerCase();let l=mine.filter(r=>r.name.toLowerCase().includes(q));
+    l.sort(mode.k==='az'?(a,b)=>a.name.localeCompare(b.name,'az'):(a,b)=>b.added-a.added);show(l.map(myNorm));
+    if(!l.length)msg(mine.length?'Heç nə tapılmadı.':'Telefonunuzdakı videoları "+ Video əlavə et" düyməsi ilə əlavə edin.');return}
+  if(sec==='yt'&&!KEY){openSetup();return}
   busy=true;if(!items.length)msg('Yüklənir…');
-  try{let raw;
-    if(mode.type==='pop'){const p={part:'snippet,contentDetails,statistics,status',chart:'mostPopular',regionCode:REG,maxResults:24};
-      if(mode.cat)p.videoCategoryId=mode.cat;if(token)p.pageToken=token;
-      const j=await yt('videos',p);token=j.nextPageToken||'';raw=j.items||[]}
-    else{const p={part:'snippet',type:'video',q:mode.q,maxResults:24,videoEmbeddable:'true',regionCode:REG};
-      if(token)p.pageToken=token;const s=await yt('search',p);token=s.nextPageToken||'';
-      const ids=(s.items||[]).map(i=>i.id&&i.id.videoId).filter(Boolean);
-      raw=ids.length?((await yt('videos',{part:'snippet,contentDetails,statistics,status',id:ids.join(',')})).items||[]):[]}
-    const vs=raw.filter(v=>!v.status||v.status.embeddable!==false).map(norm);
-    items=items.concat(vs);vs.forEach(v=>$('grid').appendChild(card(v)));
-    msg(items.length?'':(mode.type==='search'?'Heç nə tapılmadı. Başqa söz yoxlayın.':'Bu bölmədə bu ölkə üçün video yoxdur. Ayarlardan başqa ölkə seçin.'));
-    if(token)$('more').classList.remove('hide');
-  }catch(e){msg('Videolar yüklənmədi: '+e.message+(/key/i.test(e.message)?' API açarını yoxlayın (⚙).':''))}
+  try{
+    if(sec==='yt'){let raw;
+      if(mode.k==='search'){const p={part:'snippet',type:'video',q:mode.q,maxResults:24,videoEmbeddable:'true',regionCode:REG};
+        if(tok)p.pageToken=tok;const s=await yt('search',p);tok=s.nextPageToken||'';
+        const ids=(s.items||[]).map(i=>i.id&&i.id.videoId).filter(Boolean);
+        raw=ids.length?((await yt('videos',{part:'snippet,contentDetails,statistics,status',id:ids.join(',')})).items||[]):[]}
+      else{const p={part:'snippet,contentDetails,statistics,status',chart:'mostPopular',regionCode:REG,maxResults:24};
+        if(mode.v)p.videoCategoryId=mode.v;if(tok)p.pageToken=tok;const j=await yt('videos',p);tok=j.nextPageToken||'';raw=j.items||[]}
+      msg('');show(raw.filter(v=>!v.status||v.status.embeddable!==false).map(ytNorm));
+      if(tok)$('more').classList.remove('hide');
+      if(!items.length)msg(mode.k==='search'?'Heç nə tapılmadı. Başqa söz yoxlayın.':'Bu bölmədə video yoxdur. Ayarlardan başqa ölkə seçin.')}
+    else{const p=new URLSearchParams();
+      const q=mode.k==='search'?'('+mode.q.replace(/[():"\\]/g,' ')+') AND mediatype:movies AND collection:('+IA_COLS+')'
+        :'mediatype:movies AND collection:('+(mode.v==='ALL'?IA_COLS:mode.v)+')';
+      p.append('q',q);['identifier','title','year','downloads','description','runtime'].forEach(f=>p.append('fl[]',f));
+      p.append('sort[]','downloads desc');p.append('rows','24');p.append('page',String(page));p.append('output','json');
+      const j=await (await fetch('https://archive.org/advancedsearch.php?'+p)).json();
+      const docs=(j.response&&j.response.docs)||[],total=(j.response&&j.response.numFound)||0;
+      msg('');show(docs.map(iaNorm));page++;
+      if(items.length<total&&docs.length)$('more').classList.remove('hide');
+      if(!items.length)msg('Heç nə tapılmadı. İngiliscə axtarmağı yoxlayın.')}
+  }catch(e){msg('Yüklənmədi: '+e.message+(sec==='yt'&&/key/i.test(e.message)?' API açarını yoxlayın (⚙).':''))}
   busy=false}
+
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('baxis',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}})}
+const store=m=>db.transaction('v',m).objectStore('v');
+function saveMy(r){if(db)try{store('readwrite').put(r)}catch(e){}}
+function delMy(id){if(db)try{store('readwrite').delete(id)}catch(e){}}
+function loadMy(){return new Promise(res=>{if(!db)return res([]);try{const r=store('readonly').getAll();
+  r.onsuccess=()=>res(r.result||[]);r.onerror=()=>res([])}catch(e){res([])}})}
+const url=r=>urls[r.id]||(urls[r.id]=URL.createObjectURL(r.blob));
+function meta(blob){return new Promise(res=>{const el=document.createElement('video');el.muted=true;el.playsInline=true;el.preload='metadata';
+  const u=URL.createObjectURL(blob);let done=false;const fin=(th,d)=>{if(done)return;done=true;URL.revokeObjectURL(u);res({thumb:th,dur:isFinite(d)?d:0})};
+  el.onloadedmetadata=()=>{el.currentTime=Math.min(1,(el.duration||3)/3)};
+  el.onseeked=()=>{try{const c=document.createElement('canvas');c.width=320;c.height=180;const g=c.getContext('2d'),w=el.videoWidth,h=el.videoHeight,s=Math.max(320/w,180/h);
+    g.fillStyle='#000';g.fillRect(0,0,320,180);g.drawImage(el,(320-w*s)/2,(180-h*s)/2,w*s,h*s);fin(c.toDataURL('image/jpeg',.7),el.duration)}catch(e){fin('',el.duration)}};
+  el.onerror=()=>fin('',0);setTimeout(()=>fin('',el.duration),8000);el.src=u})}
+$('file').onchange=async e=>{const fl=[...e.target.files];e.target.value='';
+  for(let i=0;i<fl.length;i++){const f=fl[i];$('prog').textContent='Əlavə olunur: '+(i+1)+' / '+fl.length;const m=await meta(f);
+    const r={id:Date.now()+'-'+i,name:f.name.replace(/\.[^.]+$/,''),blob:f,size:f.size,thumb:m.thumb,dur:m.dur,added:Date.now(),views:0};
+    mine.push(r);saveMy(r)}
+  $('prog').textContent=db?'':'Bu brauzer videoları yadda saxlaya bilmir. Səhifəni bağlayanda siyahı silinəcək.';
+  if(sec==='my')load(true)};
 
 function pushList(k,v,max){let l=ls.get(k,[]).filter(x=>x.id!==v.id);l.unshift(v);ls.set(k,l.slice(0,max))}
 
-function watch(v){cur=v;pushList('hist',v,50);
-  $('home').classList.add('hide');$('setup').classList.add('hide');$('watch').classList.remove('hide');
-  const f=document.createElement('iframe');
-  f.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.id)+'?autoplay=1&rel=0&playsinline=1';
-  f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;
-  f.referrerPolicy='strict-origin-when-cross-origin';$('frame').innerHTML='';$('frame').appendChild(f);
-  $('wt').textContent=v.t;$('wc').textContent=v.c;$('wm').textContent=fv(v.views)+' baxış · '+fd(v.pub);
-  $('desc').textContent=v.d||'Təsvir yoxdur.';$('desc').classList.remove('open');
-  $('ytl').href='https://www.youtube.com/watch?v='+encodeURIComponent(v.id);updLater();
+function watch(v){
+  let rec=null;if(v.src==='my'){rec=mine.find(x=>x.id===v.id);if(!rec)return;rec.views++;saveMy(rec);v=myNorm(rec)}else pushList('hist_'+v.src,v,50);
+  cur=v;$('home').classList.add('hide');$('setup').classList.add('hide');$('watch').classList.remove('hide');
+  const fr=$('frame');fr.innerHTML='';
+  if(rec){const vd=document.createElement('video');vd.controls=true;vd.playsInline=true;vd.src=url(rec);vd.onended=playNext;fr.appendChild(vd);vd.play().catch(()=>{})}
+  else{const f=document.createElement('iframe');
+    f.src=v.src==='yt'?'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.id)+'?autoplay=1&rel=0&playsinline=1':'https://archive.org/embed/'+encodeURIComponent(v.id);
+    f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';fr.appendChild(f)}
+  $('wt').textContent=v.t;$('wc').textContent=v.c;$('wm').textContent=v.meta;
+  $('desc').textContent=v.d||'Təsvir yoxdur.';$('desc').classList.remove('open');$('desc').classList.toggle('hide',!!rec);
+  ['later','ext'].forEach(id=>$(id).classList.toggle('hide',!!rec));['ren','del'].forEach(id=>$(id).classList.toggle('hide',!rec));
+  if(!rec){$('ext').href=v.src==='yt'?'https://www.youtube.com/watch?v='+encodeURIComponent(v.id):'https://archive.org/details/'+encodeURIComponent(v.id);
+    $('ext').textContent=v.src==='yt'?'YouTube-da aç':'archive.org-da aç';updLater()}
   const n=$('next');n.innerHTML='';items.filter(x=>x.id!==v.id).slice(0,12).forEach(x=>n.appendChild(card(x)));
   scrollTo(0,0);if(history.state)history.replaceState({w:1},'');else history.pushState({w:1},'')}
+function playNext(){const i=items.findIndex(x=>x.id===cur.id);if(i>-1&&items[i+1])watch(items[i+1])}
 
-function updLater(){const on=ls.get('later',[]).some(x=>x.id===cur.id);$('later').textContent=on?'✓ Siyahıdadır':'+ Sonra izlə';$('later').classList.toggle('on',on)}
-$('later').onclick=()=>{const l=ls.get('later',[]);if(l.some(x=>x.id===cur.id))ls.set('later',l.filter(x=>x.id!==cur.id));else pushList('later',cur,200);updLater()};
+function updLater(){const on=ls.get('later_'+cur.src,[]).some(x=>x.id===cur.id);$('later').textContent=on?'✓ Siyahıdadır':'+ Sonra izlə';$('later').classList.toggle('on',on)}
+$('later').onclick=()=>{const k='later_'+cur.src,l=ls.get(k,[]);if(l.some(x=>x.id===cur.id))ls.set(k,l.filter(x=>x.id!==cur.id));else pushList(k,cur,200);updLater()};
+$('ren').onclick=()=>{const r=mine.find(x=>x.id===cur.id);if(!r)return;const n=prompt('Yeni ad',r.name);
+  if(n&&n.trim()){r.name=n.trim();saveMy(r);cur=myNorm(r);$('wt').textContent=cur.t}};
+$('del').onclick=()=>{if(!confirm('Bu video silinsin?'))return;const id=cur.id;
+  if(urls[id]){URL.revokeObjectURL(urls[id]);delete urls[id]}delMy(id);mine=mine.filter(x=>x.id!==id);history.back()};
 $('desc').onclick=()=>$('desc').classList.toggle('open');
 
 function showHome(){$('frame').innerHTML='';cur=null;$('watch').classList.add('hide');$('setup').classList.add('hide');$('home').classList.remove('hide')}
 $('back').onclick=()=>history.back();
-window.onpopstate=()=>{if(cur){showHome();if(mode.type==='hist'||mode.type==='later')load(true)}};
-
+window.onpopstate=()=>{if(cur){showHome();if(sec==='my'||mode.k==='hist'||mode.k==='later')load(true)}};
 $('sf').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;$('q').blur();
-  if(cur){showHome();history.replaceState(null,'')}mode={type:'search',q};chips();load(true)};
-$('logo').onclick=()=>{if(cur){showHome();history.replaceState(null,'')}mode={type:'pop',cat:null};$('q').value='';chips();load(true)};
+  if(cur){showHome();history.replaceState(null,'')}mode={k:'search',q};chips();load(true)};
+$('logo').onclick=()=>{if(cur){showHome();history.replaceState(null,'')}mode=defMode();$('q').value='';chips();load(true)};
 $('more').onclick=()=>load(false);
 
 function openSetup(){$('key').value=KEY;$('reg').value=REG;$('kerr').textContent='';
-  $('home').classList.add('hide');$('watch').classList.add('hide');$('frame').innerHTML='';$('setup').classList.remove('hide')}
-$('gear').onclick=openSetup;
-$('key').oninput=()=>$('kerr').textContent='';
+  $('home').classList.add('hide');$('watch').classList.add('hide');$('frame').innerHTML='';cur=null;$('setup').classList.remove('hide')}
+$('gear').onclick=openSetup;$('key').oninput=()=>$('kerr').textContent='';
 $('save').onclick=()=>{const k=$('key').value.trim();if(!k){$('kerr').textContent='API açarını daxil edin.';return}
-  KEY=k;REG=$('reg').value;ls.set('key',KEY);ls.set('reg',REG);
-  $('setup').classList.add('hide');$('home').classList.remove('hide');cur=null;mode={type:'pop',cat:null};chips();load(true)};
+  KEY=k;REG=$('reg').value;ls.set('key',KEY);ls.set('reg',REG);sec='yt';ls.set('sec',sec);mode=defMode();
+  $('setup').classList.add('hide');$('home').classList.remove('hide');tabs();chips();load(true)};
 
-chips();load(true);
+(async()=>{tabs();chips();$('q').placeholder=sec==='yt'?'YouTube-da axtar':sec==='ia'?'Film axtar':'Videolarında axtar';
+  db=await openDB();mine=await loadMy();
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  load(true)})();
 </script>
 </body>
 </html>
